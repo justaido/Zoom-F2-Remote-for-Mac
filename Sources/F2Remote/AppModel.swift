@@ -569,6 +569,24 @@ final class AppModel: ObservableObject {
         return "—"
     }
 
+    var formatLong: String {
+        guard let f = recFormat else { return "—" }
+        let r = ["44.1 kHz", "47.952 kHz", "47.952 kHz (pull-down)", "48 kHz", "48.048 kHz", "48.048 kHz (pull-up)", "88.2 kHz", "96 kHz", "192 kHz"]
+        let d = ["16-bit", "24-bit", "32-bit float"]
+        return "\(r.indices.contains(f.rate) ? r[f.rate] : "?") / \(d.indices.contains(f.depth) ? d[f.depth] : "?")"
+    }
+
+    var loCutLabel: String {
+        guard link == .ready || usbConnected, let on = settings.loCut ?? loCut else { return "—" }
+        return on ? "ON" : "OFF"
+    }
+
+    var autoPowerOffLabel: String {
+        let o = ["OFF", "5 MIN", "10 MIN", "30 MIN", "60 MIN"]
+        guard let i = settings.autoPowerOff, o.indices.contains(i) else { return "—" }
+        return o[i]
+    }
+
     var sessionSummary: String {
         let i = sessions.sessionStart(for: Date()).flatMap { sessions.starts.firstIndex(of: $0) } ?? max(0, sessions.starts.count - 1)
         let n = String(format: "%02d", i + 1)

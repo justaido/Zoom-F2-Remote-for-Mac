@@ -277,12 +277,13 @@ struct Telemetry: View {
         VStack(alignment: .leading, spacing: 0) {
             Kicker("Telemetry").padding(.bottom, 6)
             row("BATTERY", m.batteryShort, m.batteryFill, color: m.link == .ready ? m.batteryColor : nil)
-            row("F2 CARD", m.f2CardShort, m.cardStatus == 2 ? 1 : 0,
+            row("MICROSD CARD", m.f2CardShort, nil,
                 color: m.link != .ready ? nil : m.cardStatus == 2 ? Theme.ok : m.cardStatus == 0 ? Theme.alarm : nil)
             row("REMAINING", m.remainingLabel, m.remaining.map { $0.map { min(1, Double($0) / 36000) } ?? 1 } ?? 0,
                 color: m.link == .ready ? m.remainingColor : nil)
-            row("FORMAT", m.formatShort, nil)
-            row("BT SIGNAL STRENGTH", m.rssi.map { "\($0) dBm" } ?? "—", m.rssi.map { min(1, max(0, Double($0 + 95) / 55)) } ?? 0,
+            row("REC FORMAT", m.formatLong, nil)
+            row("LO CUT", m.loCutLabel, nil)
+            row("SIGNAL STRENGTH", m.rssi.map { "\($0) dBm" } ?? "—", m.rssi.map { min(1, max(0, Double($0 + 95) / 55)) } ?? 0,
                 color: m.link == .ready ? m.signalColor : nil)
         }
         .padding(.horizontal, 26).padding(.top, 20).padding(.bottom, 16)
@@ -299,7 +300,7 @@ struct Telemetry: View {
             }
             .frame(maxWidth: .infinity).frame(height: 3)
             Text(v).font(.obel(13)).foregroundStyle(color ?? (warn ? Theme.amber : Theme.bone)).lineLimit(1)
-                .frame(width: 100, alignment: .trailing)
+                .fixedSize().frame(minWidth: 100, alignment: .trailing)
         }
         .frame(height: 38)
         .overlay(alignment: .top) { HLine(color: Theme.hair) }
@@ -364,9 +365,9 @@ struct StatusStrip: View {
     @EnvironmentObject var m: AppModel
     var body: some View {
         HStack {
-            Text("NEXT FILE / " + m.nextFileName)
-            Spacer()
             Text(m.sessionSummary)
+            Spacer()
+            Text("AUTO POWER OFF / " + m.autoPowerOffLabel)
             Spacer()
             Text("REC ⇧SPACE / ⌥⌘R  ·  MARK ⌥⌘M")
         }

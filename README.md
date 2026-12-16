@@ -16,7 +16,7 @@ phone or camera video by timecode, with no extra hardware.
 - REC / STOP / MARK from the window, the menu bar, or the keyboard (⇧Space while the window is in front; ⌥⌘R, ⌥⌘M and ⌥⌘T to sync the clock work from any app).
 - Live level meter in two styles, pulse bar or scope trail (click the meter to switch), with a sticky peak (click PK to reset).
 - Big elapsed-time counter, time of day as timecode at 24/25/50/60/120 fps, current file name.
-- Telemetry: battery, F2 card, remaining record time, format and Bluetooth signal strength, colour-coded green / orange / red.
+- Telemetry: battery, microSD card, remaining record time, rec format, lo cut and Bluetooth signal strength, colour-coded green / orange / red.
 - Remembers your F2 and reconnects straight away, without waiting for a scan.
 - Menu-bar icon: orange dot = not connected, green = connected, red = recording (with elapsed time).
 
