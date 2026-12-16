@@ -119,7 +119,7 @@ struct SettingsView: View {
                 Text("SYSTEM \(s.systemVersion ?? m.firmware ?? "—")")
             }.font(.obel(13))
         }
-        Header(text: "DANGER", note: usb ? nil : "FACTORY RESET NEEDS USB", color: Theme.orange)
+        Header(text: "DANGER", note: "FORMAT ERASES EVERY TAKE ON THE CARD", color: Theme.orange)
         Row("Card + unit", last: true) {
             VStack(alignment: .leading, spacing: 10) {
                 SlideToConfirm(label: "SLIDE TO FORMAT SD →", doneLabel: "CONFIRM…", enabled: edit) {
@@ -132,7 +132,7 @@ struct SettingsView: View {
                                              message: "All F2 settings go back to factory defaults: lo cut, output volume, format, file naming, battery type, auto power off and Bluetooth pairing. Recordings on the card are kept.",
                                              button: "RESET F2") { m.midi.execute(.factoryReset) }
                 }
-                Text("FORMAT ERASES EVERY TAKE ON THE CARD").font(.obel(11)).foregroundStyle(Theme.dim)
+                if !usb { Text("FACTORY RESET NEEDS USB").font(.obel(11)).foregroundStyle(Theme.dim) }
             }
         }
     }
