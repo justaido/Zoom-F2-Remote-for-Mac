@@ -341,6 +341,7 @@ final class AppModel: ObservableObject {
         case .recorderState(let s):
             let was = recording
             recording = s == 1
+            if recording && !was { stickyPeak = level }
             if recording && !was, let t = tracker.current {
                 elapsed = 0
                 sessionTakes.insert(SessionTake(id: t.id, name: "…", start: t.start, duration: 0), at: 0)
