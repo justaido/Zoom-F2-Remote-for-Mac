@@ -281,18 +281,30 @@ struct Telemetry: View {
                 HudButton(label: m.link == .ready ? "RECONNECT" : "CONNECT", color: Theme.mid, height: 24, flash: m.flashing.contains("reconnect")) {
                     m.flash("reconnect"); m.reconnect()
                 }
-                .disabled(m.recording)
+                .disabled(m.recording || m.usbConnected)
+                .opacity(m.usbConnected ? 0.35 : 1)
+                .help(m.usbConnected ? "Bluetooth is off on the F2 while the USB cable is connected" : "Drop the Bluetooth link and connect again")
             }
             .padding(.bottom, 6)
-            row("BATTERY", m.batteryShort, m.batteryFill, color: m.link == .ready ? m.batteryColor : nil)
-            row("MICROSD CARD", m.f2CardShort, nil,
-                color: m.link != .ready ? nil : m.cardStatus == 2 ? Theme.ok : m.cardStatus == 0 ? Theme.alarm : nil)
-            row("REMAINING", m.remainingLabel, m.remaining.map { $0.map { min(1, Double($0) / 36000) } ?? 1 } ?? 0,
-                color: m.link == .ready ? m.remainingColor : nil)
-            row("REC FORMAT", m.formatLong, nil)
-            row("LO CUT", m.loCutLabel, nil)
-            row("SIGNAL STRENGTH", m.rssi.map { "\($0) dBm" } ?? "—", m.rssi.map { min(1, max(0, Double($0 + 95) / 55)) } ?? 0,
-                color: m.link == .ready ? m.signalColor : nil)
+            if m.usbConnected {
+                // Over USB the F2 switches Bluetooth off: only what F2 Editor's settings give is known.
+                row("BATTERY", "N/A OVER USB", nil, color: Theme.idle)
+                row("MICROSD CARD", "N/A OVER USB", nil, color: Theme.idle)
+                row("REMAINING", "N/A OVER USB", nil, color: Theme.idle)
+                row("REC FORMAT", m.usbFormatLabel, nil)
+                row("LO CUT", m.loCutLabel, nil)
+                row("SIGNAL STRENGTH", "N/A OVER USB", nil, color: Theme.idle)
+            } else {
+                row("BATTERY", m.batteryShort, m.batteryFill, color: m.link == .ready ? m.batteryColor : nil)
+                row("MICROSD CARD", m.f2CardShort, nil,
+                    color: m.link != .ready ? nil : m.cardStatus == 2 ? Theme.ok : m.cardStatus == 0 ? Theme.alarm : nil)
+                row("REMAINING", m.remainingLabel, m.remaining.map { $0.map { min(1, Double($0) / 36000) } ?? 1 } ?? 0,
+                    color: m.link == .ready ? m.remainingColor : nil)
+                row("REC FORMAT", m.formatLong, nil)
+                row("LO CUT", m.loCutLabel, nil)
+                row("SIGNAL STRENGTH", m.rssi.map { "\($0) dBm" } ?? "—", m.rssi.map { min(1, max(0, Double($0 + 95) / 55)) } ?? 0,
+                    color: m.link == .ready ? m.signalColor : nil)
+            }
         }
         .padding(.horizontal, 26).padding(.top, 20).padding(.bottom, 16)
     }

@@ -597,6 +597,15 @@ final class AppModel: ObservableObject {
         return "—"
     }
 
+    /// Rec format from the USB settings (F2 Editor offers 44.1 or 48 kHz, both 32-bit float).
+    var usbFormatLabel: String {
+        switch settings.recFormat {
+        case 0: return "44.1 kHz / 32-bit float"
+        case 1: return "48 kHz / 32-bit float"
+        default: return "—"
+        }
+    }
+
     var formatLong: String {
         guard let f = recFormat else { return "—" }
         let r = ["44.1 kHz", "47.952 kHz", "47.952 kHz (pull-down)", "48 kHz", "48.048 kHz", "48.048 kHz (pull-up)", "88.2 kHz", "96 kHz", "192 kHz"]
