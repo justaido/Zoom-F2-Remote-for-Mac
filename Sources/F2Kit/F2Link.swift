@@ -50,6 +50,16 @@ public final class F2Link: NSObject, CBCentralManagerDelegate, CBPeripheralDeleg
         set { UserDefaults.standard.set(newValue?.uuidString, forKey: defaultsKey) }
     }
 
+    /// Drop the link and connect again (the disconnect handler reconnects by itself).
+    public func reconnect() {
+        if let p = peripheral, p.state == .connected || p.state == .connecting {
+            central.cancelPeripheralConnection(p)
+        } else {
+            central.stopScan()
+            start()
+        }
+    }
+
     /// Forget the remembered recorder and search again.
     public func forget() {
         rememberedID = nil

@@ -157,7 +157,10 @@ public struct SessionFolders: Sendable {
     public private(set) var starts: [Date]
     public init(starts: [Date]) { self.starts = starts.sorted() }
 
-    public mutating func begin(_ d: Date) { starts.append(d); starts.sort() }
+    public mutating func begin(_ d: Date) {
+        guard !starts.contains(where: { abs($0.timeIntervalSince(d)) < 2 }) else { return }
+        starts.append(d); starts.sort()
+    }
 
     /// The session a recording starting at `date` belongs to, or nil if it predates every session.
     public func sessionStart(for date: Date) -> Date? { starts.last { $0 <= date.addingTimeInterval(1) } }

@@ -275,7 +275,15 @@ struct Telemetry: View {
     @EnvironmentObject var m: AppModel
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            Kicker("Telemetry").padding(.bottom, 6)
+            HStack {
+                Kicker("Telemetry")
+                Spacer()
+                HudButton(label: m.link == .ready ? "RECONNECT" : "CONNECT", color: Theme.mid, height: 24, flash: m.flashing.contains("reconnect")) {
+                    m.flash("reconnect"); m.reconnect()
+                }
+                .disabled(m.recording)
+            }
+            .padding(.bottom, 6)
             row("BATTERY", m.batteryShort, m.batteryFill, color: m.link == .ready ? m.batteryColor : nil)
             row("MICROSD CARD", m.f2CardShort, nil,
                 color: m.link != .ready ? nil : m.cardStatus == 2 ? Theme.ok : m.cardStatus == 0 ? Theme.alarm : nil)
@@ -367,7 +375,8 @@ struct StatusStrip: View {
         HStack {
             Text(m.sessionSummary)
             Spacer()
-            Text("AUTO POWER OFF / " + m.autoPowerOffLabel)
+            (Text("F2 / ") + Text(m.recording ? "RECORDING" : (m.link == .ready ? "STANDBY" : "OFFLINE"))
+                .foregroundStyle(m.recording ? Theme.orange : (m.link == .ready ? Theme.mid : Theme.amber)))
             Spacer()
             Text("REC ⇧SPACE / ⌥⌘R  ·  MARK ⌥⌘M")
         }

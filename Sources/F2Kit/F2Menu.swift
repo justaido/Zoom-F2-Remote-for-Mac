@@ -82,6 +82,8 @@ public final class F2Menu {
     private var parser = F2MenuParser()
     private var waiting: CheckedContinuation<F2MenuScreen?, Never>?
     private var busy = false
+    /// True while the F2 shows its remote menu (it sends no live updates then).
+    public private(set) var isOpen = false
 
     public init(send: @escaping ([UInt8]) -> Void) { self.send = send }
 
@@ -89,7 +91,10 @@ public final class F2Menu {
     @discardableResult
     public func handle(_ v: [UInt8]) -> Bool {
         guard F2MenuParser.isMenuFrame(v) else { return false }
-        if let s = parser.feed(v), let w = waiting { waiting = nil; w.resume(returning: s) }
+        if let s = parser.feed(v) {
+            isOpen = s.style != 15
+            if let w = waiting { waiting = nil; w.resume(returning: s) }
+        }
         return true
     }
 
@@ -100,12 +105,12 @@ public final class F2Menu {
         busy = false
     }
 
-    private func step(_ code: UInt8) async -> F2MenuScreen? {
+    private func step(_ code: UInt8?, timeout: Double = 3) async -> F2MenuScreen? {
         await withCheckedContinuation { (c: CheckedContinuation<F2MenuScreen?, Never>) in
             waiting = c
-            send([0xEB, 1, code])
+            if let code { send([0xEB, 1, code]) }
             Task { @MainActor [weak self] in
-                try? await Task.sleep(nanoseconds: 3_000_000_000)
+                try? await Task.sleep(nanoseconds: UInt64(timeout * 1e9))
                 if let self, let w = self.waiting { self.waiting = nil; w.resume(returning: nil) }
             }
         }
@@ -122,6 +127,12 @@ public final class F2Menu {
             n += 1
         }
         return s
+    }
+
+    /// Close a menu that was left open (for example by a format that outlasted us).
+    public func closeIfOpen() {
+        guard isOpen, !busy else { return }
+        Task { try? await exclusive { await close() } }
     }
 
     private func close() async {
@@ -170,8 +181,9 @@ public final class F2Menu {
                 guard s.row("Execute") != nil else { throw MenuError.notFound("Execute") }
                 _ = try await enter(s, "Execute")
             } catch { await close(); throw error }
-            // Formatting takes a moment; give the F2 time before closing the menu.
-            try? await Task.sleep(nanoseconds: 2_000_000_000)
+            // Formatting takes ~10 s or more. The F2 ignores the menu while it works, then shows
+            // the System screen again: wait for that before closing, or the menu stays open.
+            _ = await step(nil, timeout: 180)
             await close()
         }
     }

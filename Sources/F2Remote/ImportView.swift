@@ -309,7 +309,7 @@ struct Box: View {
 /// The card inside the F2, read over Bluetooth: names only (the link is far too slow for audio).
 struct F2CardBrowser: View {
     @EnvironmentObject var m: AppModel
-    private let cols: [CGFloat] = [260, 200, 200]
+    private let cols: [CGFloat] = [240, 190, 120, 180]
 
     private var files: [F2CardEntry] { m.f2Entries.filter { !$0.isFolder }.reversed() }
 
@@ -334,7 +334,8 @@ struct F2CardBrowser: View {
                 HStack(spacing: 0) {
                     Text("FILE").frame(width: cols[0], alignment: .leading)
                     Text("TC · \(m.fps.rawValue) FPS").frame(width: cols[1], alignment: .leading)
-                    Text("SOURCE").frame(width: cols[2], alignment: .leading)
+                    Text("LENGTH").frame(width: cols[2], alignment: .leading)
+                    Text("SOURCE").frame(width: cols[3], alignment: .leading)
                     Text("STATUS").frame(maxWidth: .infinity, alignment: .leading)
                 }
                 .font(.obel(11)).tracking(1.2).foregroundStyle(Theme.dim)
@@ -368,7 +369,8 @@ struct F2CardBrowser: View {
             }.frame(width: cols[0], alignment: .leading)
             Text(take.map { Timecode.string(date: $0.start, fps: m.fps) } ?? "—")
                 .foregroundStyle(take == nil ? Theme.dim : Theme.bone).frame(width: cols[1], alignment: .leading)
-            Text(take?.accuracyLabel ?? "NO LOG").foregroundStyle(Theme.dim).frame(width: cols[2], alignment: .leading)
+            Text(m.loggedLength(take)).foregroundStyle(take?.stop == nil ? Theme.dim : Theme.bone).frame(width: cols[2], alignment: .leading)
+            Text(take?.accuracyLabel ?? "NO LOG").foregroundStyle(Theme.dim).frame(width: cols[3], alignment: .leading)
             Text(inLibrary ? "IN LIBRARY" : "NOT IMPORTED YET").font(.obel(11)).tracking(0.8)
                 .foregroundStyle(inLibrary ? Theme.dim : Theme.amber)
                 .frame(maxWidth: .infinity, alignment: .leading)

@@ -63,7 +63,7 @@ final class AppModel: ObservableObject {
         guard let t = c.correctedStart ?? c.stamp else { return SessionGroup(id: "undated", title: "UNDATED", folder: "undated") }
         if let s = sessions.sessionStart(for: t), let i = sessions.starts.firstIndex(of: s) {
             f.dateFormat = "yyyy-MM-dd  HH:mm"
-            return SessionGroup(id: "s\(i)", title: "SESSION \(String(format: "%02d", i + 1))  /  \(f.string(from: s))", folder: SessionFolders.name(for: s))
+            return SessionGroup(id: "s\(i)", title: "SESSION \(String(format: "%02d", sessionNumber(s)))  /  \(f.string(from: s))", folder: SessionFolders.name(for: s))
         }
         f.dateFormat = "yyyy-MM-dd"
         let day = f.string(from: t)
@@ -154,17 +154,33 @@ final class AppModel: ObservableObject {
         sessionTakes = []
     }
 
-    private func beginSession(at d: Date) {
+    private func beginSession(at d: Date, formatted: Bool = false) {
         sessionStart = d
         sessions.begin(d)
+        if formatted {
+            formatStarts.append(d.timeIntervalSince1970)
+            UserDefaults.standard.set(formatStarts, forKey: "formatSessionStarts")
+        }
+    }
+
+    /// Session starts that followed a card format: numbering restarts at 01 there.
+    private var formatStarts: [Double] = UserDefaults.standard.array(forKey: "formatSessionStarts") as? [Double] ?? []
+
+    /// Session number on the current card: counts sessions since the last format.
+    func sessionNumber(_ start: Date) -> Int {
+        let t = start.timeIntervalSince1970
+        let since = formatStarts.filter { $0 <= t + 0.001 }.max() ?? -Double.infinity
+        return sessions.starts.filter { $0.timeIntervalSince1970 >= since - 0.001 && $0 <= start }.count
     }
 
     /// A file name the card already used means the card was formatted (numbering restarted):
     /// start a new session so the new takes get their own import folder and never overwrite older copies.
     private func checkNumberingRestart(_ name: String) {
+        // Only names used since the last format count: older cards reuse the same numbers.
+        let since = formatStarts.max().map { Date(timeIntervalSince1970: $0) } ?? .distantPast
         guard let current = tracker.current,
-              log.takes.contains(where: { $0.fileName == name && $0.id != current.id }) else { return }
-        beginSession(at: current.start.addingTimeInterval(-1))
+              log.takes.contains(where: { $0.fileName == name && $0.id != current.id && $0.start >= since }) else { return }
+        beginSession(at: current.start.addingTimeInterval(-1), formatted: true)
         sessionTakes.removeAll { $0.id != current.id }
     }
 
@@ -265,7 +281,7 @@ final class AppModel: ObservableObject {
     }
 
     func formatCard() {
-        if !recording { newSession() }
+        if !recording { beginSession(at: Date(), formatted: true); sessionTakes = [] }
         if usbConnected { midi.execute(.formatCard); return }
         guard link == .ready, !recording else { return }
         runMenu("FORMATTING SD…") { try await self.menu.formatCard() }
@@ -303,6 +319,12 @@ final class AppModel: ObservableObject {
     func syncClock() {
         guard link == .ready else { return }
         bt.syncClock { [weak self] d in Task { @MainActor in self?.clockSyncedAt = d; self?.tracker.clockSyncedAt = d } }
+    }
+
+    func reconnect() {
+        guard !recording, !usbConnected else { return }
+        menu.reset(); finder.reset(); menuBusy = false
+        bt.reconnect()
     }
 
     func resetPeak() { stickyPeak = level }
@@ -378,8 +400,13 @@ final class AppModel: ObservableObject {
               Date().timeIntervalSince(last) > 3,
               lastMeterKick.map({ Date().timeIntervalSince($0) > 5 }) ?? true else { return }
         lastMeterKick = Date()
-        TrafficLog.shared.note("meter silent, re-enabling live updates")
-        for c: UInt8 in [0x8A, 0x8C, 0x8D, 0x8F, 0x90] { bt.send([c, 1, 1]) }
+        if menu.isOpen {
+            TrafficLog.shared.note("meter silent: F2 menu left open, closing it")
+            menu.closeIfOpen()
+        } else {
+            TrafficLog.shared.note("meter silent, re-enabling live updates")
+            for c: UInt8 in [0x8A, 0x8C, 0x8D, 0x8F, 0x90] { bt.send([c, 1, 1]) }
+        }
     }
 
     private func decayPeak() {
@@ -541,7 +568,8 @@ final class AppModel: ObservableObject {
 
     var batteryColor: Color {
         guard onBattery, let l = batteryLevel else { return Theme.ok }
-        return l >= 3 ? Theme.ok : l == 2 ? Theme.amber : Theme.alarm
+        let shown = max(0, l - 1)          // what the row displays, 0…3
+        return shown >= 3 ? Theme.ok : shown == 2 ? Theme.amber : Theme.alarm
     }
 
     var remainingColor: Color? {
@@ -587,9 +615,14 @@ final class AppModel: ObservableObject {
         return o[i]
     }
 
+    /// Length of a take the app recorded, from the REC log.
+    func loggedLength(_ t: TakeRecord?) -> String {
+        guard let t, let stop = t.stop else { return "—" }
+        return Timecode.duration(stop.timeIntervalSince(t.start))
+    }
+
     var sessionSummary: String {
-        let i = sessions.sessionStart(for: Date()).flatMap { sessions.starts.firstIndex(of: $0) } ?? max(0, sessions.starts.count - 1)
-        let n = String(format: "%02d", i + 1)
+        let n = String(format: "%02d", max(1, sessionNumber(sessionStart)))
         let total = sessionTakes.reduce(0) { $0 + $1.duration }
         return "SESSION \(n) / \(sessionTakes.count) TAKES / \(Timecode.duration(Double(total))) RECORDED"
     }
