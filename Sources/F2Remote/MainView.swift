@@ -85,7 +85,7 @@ struct TopBar<Trailing: View>: View {
             Text(title).font(.obel(14, .bold)).tracking(3.5)
             Spacer()
             HStack(spacing: 10) {
-                Rectangle().fill(m.link == .ready ? Theme.bone : Theme.amber).frame(width: 8, height: 8)
+                Rectangle().fill(m.link == .ready ? Theme.ok : Theme.amber).frame(width: 8, height: 8)
                 Text(m.linkLabel).font(.obel(12)).foregroundStyle(Theme.mid).lineLimit(1)
             }
             trailing
@@ -171,10 +171,14 @@ struct TakeClock: View {
                     HStack(spacing: 6) {
                         Kicker("FPS").padding(.trailing, 4)
                         ForEach(FrameRate.allCases) { f in
-                            Seg(label: f.label, selected: m.fps == f, minWidth: 44) { m.fpsRaw = f.rawValue }
+                            Seg(label: f.label, selected: m.fps == f, minWidth: 34, height: 24, size: 11) { m.fpsRaw = f.rawValue }
                         }
                     }
                     Text(m.clockLabel).font(.obel(11)).foregroundStyle(Theme.dim)
+                        .opacity(m.flashing.contains("clock") ? 0.4 : 1)
+                        .contentShape(Rectangle())
+                        .onTapGesture { m.flash("clock"); m.syncClock() }
+                        .help("Click to send the Mac's time to the F2 now")
                 }
             }
         }
@@ -247,7 +251,7 @@ struct RecPanel: View {
                     .animation(.easeOut(duration: 0.12), value: m.flashing.contains("rec"))
             }
             .buttonStyle(.plain)
-            .keyboardShortcut(.space, modifiers: [])     // Space starts / stops while the window is in front
+            .keyboardShortcut(.space, modifiers: .shift)  // ⇧Space starts / stops while the window is in front
             .disabled(m.link != .ready)
             .accessibilityLabel(m.recording ? "Stop recording" : "Start recording")
 
@@ -272,29 +276,28 @@ struct Telemetry: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             Kicker("Telemetry").padding(.bottom, 6)
-            row("BATTERY", m.batteryShort, m.onBattery ? m.batteryLevel.map { Double(max(0, $0 - 1)) / 3 } ?? 0 : 1)
+            row("BATTERY", m.batteryShort, m.batteryFill, color: m.link == .ready ? m.batteryColor : nil)
             row("F2 CARD", m.f2CardShort, m.cardStatus == 2 ? 1 : 0,
                 color: m.link != .ready ? nil : m.cardStatus == 2 ? Theme.ok : m.cardStatus == 0 ? Theme.alarm : nil)
-            row("REMAINING", m.remainingLabel, m.remaining.map { $0.map { min(1, Double($0) / 36000) } ?? 1 } ?? 0)
-            row("FORMAT", m.formatShort, m.recFormat == nil ? 0 : 1)
-            row("CLOCK SYNC", m.clockShort, m.clockSyncedAt == nil ? 0 : 1, warn: m.link == .ready && m.clockSyncedAt == nil)
-                .contentShape(Rectangle())
-                .onTapGesture { m.flash("clock"); m.syncClock() }
-                .opacity(m.flashing.contains("clock") ? 0.5 : 1)
-                .help("Click to send the Mac's time to the F2 now")
-            row("LINK", m.rssi.map { "\($0) dBm" } ?? "—", m.rssi.map { min(1, max(0, Double($0 + 95) / 55)) } ?? 0)
+            row("REMAINING", m.remainingLabel, m.remaining.map { $0.map { min(1, Double($0) / 36000) } ?? 1 } ?? 0,
+                color: m.link == .ready ? m.remainingColor : nil)
+            row("FORMAT", m.formatShort, nil)
+            row("BT SIGNAL STRENGTH", m.rssi.map { "\($0) dBm" } ?? "—", m.rssi.map { min(1, max(0, Double($0 + 95) / 55)) } ?? 0,
+                color: m.link == .ready ? m.signalColor : nil)
         }
         .padding(.horizontal, 26).padding(.top, 20).padding(.bottom, 16)
     }
 
-    private func row(_ k: String, _ v: String, _ fill: Double, warn: Bool = false, color: Color? = nil) -> some View {
+    private func row(_ k: String, _ v: String, _ fill: Double?, warn: Bool = false, color: Color? = nil) -> some View {
         HStack(spacing: 14) {
-            Kicker(k).frame(width: 110, alignment: .leading)
+            Kicker(k).frame(width: 150, alignment: .leading)
             ZStack(alignment: .leading) {
-                Rectangle().fill(Theme.unlit)
-                GeometryReader { g in Rectangle().fill(color ?? (warn ? Theme.amber : Theme.bone)).frame(width: g.size.width * fill) }
+                if let fill {
+                    Rectangle().fill(Theme.unlit)
+                    GeometryReader { g in Rectangle().fill(color ?? (warn ? Theme.amber : Theme.bone)).frame(width: g.size.width * fill) }
+                }
             }
-            .frame(height: 3)
+            .frame(maxWidth: .infinity).frame(height: 3)
             Text(v).font(.obel(13)).foregroundStyle(color ?? (warn ? Theme.amber : Theme.bone)).lineLimit(1)
                 .frame(width: 100, alignment: .trailing)
         }
@@ -361,11 +364,11 @@ struct StatusStrip: View {
     @EnvironmentObject var m: AppModel
     var body: some View {
         HStack {
-            Text(m.card.map { "SD: \($0.lastPathComponent) / \(m.newCount) NOT IMPORTED" } ?? "SD: INSERT CARD → COPY + FIX TC")
+            Text("NEXT FILE / " + m.nextFileName)
             Spacer()
-            Text("REC LOG ±11 ms / \(m.log.takes.count) TAKES LOGGED")
+            Text(m.sessionSummary)
             Spacer()
-            Text("REC SPACE / ⌥⌘R  ·  MARK ⌥⌘M")
+            Text("REC ⇧SPACE / ⌥⌘R  ·  MARK ⌥⌘M")
         }
         .font(.obel(12)).foregroundStyle(Theme.mid)
         .padding(.horizontal, 26).frame(height: 38)

@@ -489,10 +489,7 @@ final class AppModel: ObservableObject {
         case .connecting: return "CONNECTING"
         case .handshaking: return "HANDSHAKE"
         case .ready:
-            var s = "LINK / \(product)"
-            if let f = firmware { s += " / FW \(f)" }
-            if let r = rssi { s += " / \(r) dBm" }
-            return s
+            return "BLUETOOTH / \(product)"
         }
     }
 
@@ -535,6 +532,48 @@ final class AppModel: ObservableObject {
         let r = ["44.1k", "47.95k", "47.95kF", "48k", "48.05k", "48.05kF", "88.2k", "96k", "192k"]
         let d = ["16", "24", "32f"]
         return "\(r.indices.contains(f.rate) ? r[f.rate] : "?") / \(d.indices.contains(f.depth) ? d[f.depth] : "?")"
+    }
+
+    var batteryFill: Double {
+        guard onBattery else { return batteryLevel == nil ? 0 : 1 }
+        return batteryLevel.map { Double(max(0, $0 - 1)) / 3 } ?? 0
+    }
+
+    var batteryColor: Color {
+        guard onBattery, let l = batteryLevel else { return Theme.ok }
+        return l >= 3 ? Theme.ok : l == 2 ? Theme.amber : Theme.alarm
+    }
+
+    var remainingColor: Color? {
+        switch remaining {
+        case .some(.none): return Theme.ok
+        case .some(.some(let s)): return s >= 3600 ? Theme.ok : s >= 600 ? Theme.amber : Theme.alarm
+        case .none: return nil
+        }
+    }
+
+    var signalColor: Color? {
+        guard let r = rssi else { return nil }
+        return r >= -75 ? Theme.ok : r >= -85 ? Theme.amber : Theme.alarm
+    }
+
+    /// The name the F2 will give the next take: the last file + 1 on the same day, else what the F2 reported.
+    var nextFileName: String {
+        let today: String = { let f = DateFormatter(); f.locale = Locale(identifier: "en_US_POSIX"); f.dateFormat = "yyMMdd"; return f.string(from: Date()) }()
+        let last = recording ? currentFile : (currentFile ?? log.takes.last?.fileName)
+        if settings.fileNameType != 1, let last, last.count == 10, last.hasPrefix(today + "_"),
+           let n = Int(last.suffix(3)) {
+            return String(format: "%@_%03d.WAV", today, n + 1)
+        }
+        if let n = settings.nextDateName { return n.uppercased().hasSuffix(".WAV") ? n : n + ".WAV" }
+        return "—"
+    }
+
+    var sessionSummary: String {
+        let i = sessions.sessionStart(for: Date()).flatMap { sessions.starts.firstIndex(of: $0) } ?? max(0, sessions.starts.count - 1)
+        let n = String(format: "%02d", i + 1)
+        let total = sessionTakes.reduce(0) { $0 + $1.duration }
+        return "SESSION \(n) / \(sessionTakes.count) TAKES / \(Timecode.duration(Double(total))) RECORDED"
     }
 
     var clockShort: String {

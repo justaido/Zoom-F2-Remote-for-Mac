@@ -65,10 +65,12 @@ struct Seg: View {
     let selected: Bool
     var enabled = true
     var minWidth: CGFloat = 0
+    var height: CGFloat = 32
+    var size: CGFloat = 12
     let action: () -> Void
     var body: some View {
         Button(action: action) {
-            Text(label).font(.obel(12)).padding(.horizontal, 12).frame(minWidth: minWidth, minHeight: 32)
+            Text(label).font(.obel(size)).padding(.horizontal, height < 30 ? 8 : 12).frame(minWidth: minWidth, minHeight: height)
                 .foregroundStyle(selected ? (enabled ? Theme.ground : Theme.bone) : (enabled ? Theme.mid : Theme.idle))
                 .background(Rectangle().fill(selected ? (enabled ? Theme.bone : Theme.line) : Theme.ground))
                 .overlay(Rectangle().stroke(selected ? (enabled ? Theme.bone : Theme.mid) : (enabled ? Theme.border : Theme.line), lineWidth: 1))

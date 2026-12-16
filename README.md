@@ -13,10 +13,10 @@ phone or camera video by timecode, with no extra hardware.
 ## Features
 
 **Remote over Bluetooth**
-- REC / STOP / MARK from the window, the menu bar, or the keyboard (Space, ⌥⌘R, ⌥⌘M; ⌥⌘T syncs the clock).
+- REC / STOP / MARK from the window, the menu bar, or the keyboard (⇧Space while the window is in front; ⌥⌘R, ⌥⌘M and ⌥⌘T to sync the clock work from any app).
 - Live level meter in two styles, pulse bar or scope trail (click the meter to switch), with a sticky peak (click PK to reset).
 - Big elapsed-time counter, time of day as timecode at 24/25/50/60/120 fps, current file name.
-- Telemetry: battery, F2 card, remaining record time, format, clock sync, signal strength.
+- Telemetry: battery, F2 card, remaining record time, format and Bluetooth signal strength, colour-coded green / orange / red.
 - Remembers your F2 and reconnects straight away, without waiting for a scan.
 - Menu-bar icon: orange dot = not connected, green = connected, red = recording (with elapsed time).
 
@@ -77,7 +77,7 @@ open "build/F2 Remote.app"
 
 1. **Pair:** switch the F2 on and make sure F2 Control on your phone is closed (the F2 talks to one
    app at a time). F2 Remote finds it within a few seconds and sets its clock.
-2. **Shoot:** start the camera, then press REC in F2 Remote (or Space / ⌥⌘R). The order and the gap
+2. **Shoot:** start the camera, then press REC in F2 Remote (or ⇧Space / ⌥⌘R). The order and the gap
    don't matter: every take carries the time it really started.
 3. **Import:** take the SD card out of the F2 and put it in your Mac's card reader. Open **Import**,
    select takes (click, shift-click, drag, or the header checkbox), and press **COPY + FIX**.
