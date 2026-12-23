@@ -153,5 +153,5 @@ Verified on an F2-BT with firmware 1.20. Bug reports and protocol findings are w
 
 MIT with the [Commons Clause](https://commonsclause.com/), see [LICENSE](LICENSE). You can use, modify and
 share it for free, including in paid work, but you can't sell the app or a product that is substantially
-the app. Versions up to 0.2.1 were released under plain MIT. The bundled Obel Mono font is under the SIL Open Font License
-(`Resources/Fonts/OFL.txt`).
+the app. Copies released before 23 December 2026 (v0.1.0, v0.2.0 and the original v0.2.1) were under plain MIT.
+The bundled Obel Mono font is under the SIL Open Font License (`Resources/Fonts/OFL.txt`).
