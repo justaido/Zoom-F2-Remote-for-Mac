@@ -7,12 +7,12 @@
     <key>CFBundleIdentifier</key><string>org.f2remote.mac</string>
     <key>CFBundleExecutable</key><string>F2Remote</string>
     <key>CFBundlePackageType</key><string>APPL</string>
-    <key>CFBundleShortVersionString</key><string>0.2.1</string>
-    <key>CFBundleVersion</key><string>3</string>
+    <key>CFBundleShortVersionString</key><string>0.2.2</string>
+    <key>CFBundleVersion</key><string>4</string>
     <key>LSMinimumSystemVersion</key><string>14.0</string>
     <key>LSApplicationCategoryType</key><string>public.app-category.video</string>
     <key>NSHighResolutionCapable</key><true/>
     <key>NSBluetoothAlwaysUsageDescription</key><string>F2 Remote connects to your Zoom F2-BT over Bluetooth to start and stop recording, show levels and set its clock.</string>
-    <key>NSRemovableVolumesUsageDescription</key><string>F2 Remote reads the F2's SD card to import takes. The card is never changed.</string>
+    <key>NSRemovableVolumesUsageDescription</key><string>F2 Remote reads the F2's SD card to import takes. Importing never changes the card; takes are erased only if you delete them.</string>
 </dict>
 </plist>

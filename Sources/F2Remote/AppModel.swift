@@ -460,7 +460,7 @@ final class AppModel: ObservableObject {
         let fix = fixTimecode
         let sessions = self.sessions
         Task.detached {
-            var done: UInt64 = 0, fixed = 0, failed = 0
+            var done: UInt64 = 0, fixed = 0, renamed = 0, failed = 0
             for clip in chosen {
                 do {
                     let base = done
@@ -469,16 +469,18 @@ final class AppModel: ObservableObject {
                         Task { @MainActor in self.importProgress = p }
                     }
                     if r.fixed { fixed += 1 }
+                    if r.renamed { renamed += 1 }
                     await MainActor.run { self.registry.add(clip.key) }
                 } catch { failed += 1 }
                 done += clip.size
             }
             let ok = chosen.count - failed
-            let fixedCount = fixed, failedCount = failed
+            let fixedCount = fixed, renamedCount = renamed, failedCount = failed
             await MainActor.run {
                 self.importing = false
                 self.importProgress = 1
-                self.importMessage = "DONE · \(ok) COPIED · \(fixedCount) TC FIXED" + (failedCount > 0 ? " · \(failedCount) FAILED" : "")
+                self.importMessage = "DONE · \(ok) COPIED · \(fixedCount) TC FIXED"
+                    + (renamedCount > 0 ? " · \(renamedCount) RENAMED, NAME WAS TAKEN" : "") + (failedCount > 0 ? " · \(failedCount) FAILED" : "")
                 self.rescan()
             }
         }

@@ -98,9 +98,24 @@ public enum CardImporter {
     public struct Result: Sendable {
         public let destination: URL
         public let fixed: Bool
+        /// The name was already taken in the folder, so this copy got a number: "261216_004 (2).WAV".
+        public let renamed: Bool
+    }
+
+    /// `name` if it is free in `dir`, otherwise "name (2)", "name (3)"…
+    static func freeURL(for name: String, in dir: URL) -> URL {
+        let first = dir.appendingPathComponent(name)
+        let ext = first.pathExtension, base = first.deletingPathExtension().lastPathComponent
+        var url = first, n = 2
+        while FileManager.default.fileExists(atPath: url.path) {
+            url = dir.appendingPathComponent(ext.isEmpty ? "\(base) (\(n))" : "\(base) (\(n)).\(ext)")
+            n += 1
+        }
+        return url
     }
 
     /// Copy one clip into `<folder>/<subfolder>/<name>.WAV`, never touching the card.
+    /// An existing file is never replaced: the new copy gets a number instead.
     /// `subfolder` defaults to the recording date (yyyy-MM-dd).
     /// With `fixTimecode` and a matched take, the copy's bext TimeReference becomes the exact start.
     /// `progress` reports bytes copied for this file.
@@ -110,7 +125,6 @@ public enum CardImporter {
         let day = clip.info.originationDate.isEmpty ? "undated" : clip.info.originationDate.replacingOccurrences(of: ":", with: "-")
         let dir = folder.appendingPathComponent(subfolder ?? day, isDirectory: true)
         try fm.createDirectory(at: dir, withIntermediateDirectories: true)
-        let dest = dir.appendingPathComponent(clip.url.lastPathComponent)
         let partial = dir.appendingPathComponent("." + clip.url.lastPathComponent + ".partial")
         try? fm.removeItem(at: partial)
 
@@ -144,9 +158,10 @@ public enum CardImporter {
             keep[.modificationDate] = attrs[.modificationDate]
             try? fm.setAttributes(keep, ofItemAtPath: partial.path)
         }
-        if fm.fileExists(atPath: dest.path) { _ = try fm.replaceItemAt(dest, withItemAt: partial) }
-        else { try fm.moveItem(at: partial, to: dest) }
-        return Result(destination: dest, fixed: fixed)
+        // moveItem fails rather than replaces, so a file that appears in between is safe too.
+        let dest = freeURL(for: clip.url.lastPathComponent, in: dir)
+        do { try fm.moveItem(at: partial, to: dest) } catch { try? fm.removeItem(at: partial); throw error }
+        return Result(destination: dest, fixed: fixed, renamed: dest.lastPathComponent != clip.url.lastPathComponent)
     }
 }
 

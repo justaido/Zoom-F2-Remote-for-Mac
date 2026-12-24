@@ -118,6 +118,17 @@ func bytes(_ s: String) -> [UInt8] { s.split(separator: " ").map { UInt8($0, rad
         let fixedTR = try BWF.read(r.destination).timeReference
         let want: Double = 70873.786 * 48000
         #expect(fixedTR == UInt64(want.rounded()))
+        #expect(!r.renamed)
+
+        // A second import with the same name keeps the first copy untouched and adds numbered ones.
+        try Data("edited by hand".utf8).write(to: r.destination)
+        let r2 = try CardImporter.importClip(clips[0], into: dest, fixTimecode: true) { _ in }
+        let r3 = try CardImporter.importClip(clips[0], into: dest, fixTimecode: true) { _ in }
+        #expect(r2.renamed && r2.destination.lastPathComponent == "261216_004 (2).WAV")
+        #expect(r3.renamed && r3.destination.lastPathComponent == "261216_004 (3).WAV")
+        #expect(try Data(contentsOf: r.destination) == Data("edited by hand".utf8))
+        #expect(try BWF.read(r2.destination).timeReference == fixedTR)
+        #expect(try FileManager.default.contentsOfDirectory(atPath: r.destination.deletingLastPathComponent().path).count == 3)
     }
 
     @Test func f2ButtonTakeUsesStatusLatency() {
