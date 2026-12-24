@@ -26,7 +26,7 @@ phone or camera video by timecode, with no extra hardware.
   Measured on hardware: the first audio sample lands within **±11 ms** of the logged time.
 - When you insert the SD card in a card reader, the Import window copies the takes and writes the
   exact start into each copy's Broadcast WAV `bext` TimeReference. The audio is copied bit for bit;
-  **the card is never modified**.
+  **importing never modifies the card**. Takes leave it only if you press DELETE and confirm, or format it.
 - Takes are grouped into **sessions**, each copied into its own folder. A new session starts when you
   click NEW SESSION, and automatically when the card was formatted (file numbering restarted).
 - MARK points recorded on the F2 stay inside the files (BWF cue markers).
@@ -114,8 +114,10 @@ No. The F2's Bluetooth link carries control messages only, and even if it could 
 minute of audio would take 10–40 minutes. Use a card reader.
 
 **Will it overwrite files?**
-Never on the card. In the import folder, each session has its own folder, and a formatted card
-starts a new session automatically, so restarted file numbers don't collide.
+No. If a file with the same name is already in the import folder, the new copy gets a number
+(`261216_004 (2).WAV`) and the old one stays as it is.
+Each session also has its own folder, and a formatted card starts a new session automatically, so this
+is rare.
 
 **Do the MARK points show up in my editor?**
 They stay inside the WAV as standard cue markers. Many audio editors show them; DaVinci Resolve
